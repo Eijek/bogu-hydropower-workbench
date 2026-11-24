@@ -36,8 +36,8 @@ small { font-size: .83rem; color: var(--muted); }
 }
 .sidebar a { text-decoration: none; color: inherit; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 9px; font-size: 1.35rem; font-weight: 720; line-height: 1.18; }
-.brand small { display: block; color: #efeeed; margin-top: 4px; font-weight: 500; }
-.brand-symbol { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: #f8f8f8; color: #b74627; font-size: 1.8rem; }
+.brand-name { max-width: 8em; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.brand-symbol { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 11px; background: #f8f8f8; color: #b74627; font-size: 1.8rem; }
 .sidebar nav { display: grid; gap: 7px; }
 .sidebar nav a { padding: 11px 12px; border-radius: 8px; display: flex; align-items: center; gap: 11px; white-space: nowrap; }
 .sidebar nav a > span { flex: 0 0 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff2b; background: #ffffff18; }

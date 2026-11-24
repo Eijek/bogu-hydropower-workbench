@@ -9,7 +9,7 @@ from hwm.db import engine
 from hwm.models import Checklist, Component, Defect, DefectEvent, Equipment, Inspection, MeasuringPoint, Repair, Spare
 from hwm.schemas import InspectionInput, RepairInput
 
-app = FastAPI(title="HWM 水轮机维修台", version="0.1.0")
+app = FastAPI(title="水电站智能维护工作台", version="0.1.0")
 
 
 def now() -> datetime:
