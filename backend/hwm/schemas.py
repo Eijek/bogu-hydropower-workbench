@@ -1,8 +1,7 @@
 import base64
 import binascii
 import re
-from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, NaiveDatetime, StringConstraints, field_validator, model_validator
 
@@ -49,28 +48,51 @@ class InspectionInput(BaseModel):
         return self
 
 
-class RepairInput(BaseModel):
+class ShutdownInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    result: Text = ""
-    retest_at: NaiveDatetime | None = None
-    retest_value: Measurement | None = None
-    conclusion: Text = ""
-    spare_code: Annotated[str, StringConstraints(max_length=32)] | None = None
-    quantity: Annotated[int, Field(gt=0, le=10000)] | None = None
     shutdown: bool = False
     shutdown_scope: Text = ""
     shutdown_start: NaiveDatetime | None = None
     shutdown_end: NaiveDatetime | None = None
 
     @model_validator(mode="after")
-    def validate_pairs(self):
-        if (self.spare_code is None) != (self.quantity is None):
-            raise ValueError("备件和用量须一起填写")
-        if self.shutdown_start and self.shutdown_end and self.shutdown_start >= self.shutdown_end:
-            raise ValueError("停机结束时间须晚于开始时间")
+    def validate_shutdown(self):
         if not self.shutdown:
             self.shutdown_scope = ""
             self.shutdown_start = None
             self.shutdown_end = None
+        elif self.shutdown_start and self.shutdown_end and self.shutdown_start >= self.shutdown_end:
+            raise ValueError("停机结束时间须晚于开始时间")
+        return self
+
+
+class DefectPlanInput(ShutdownInput):
+    severity: Literal["minor", "moderate", "major"] | None = None
+    priority: Literal["P1", "P2", "P3"] | None = None
+    planned_start: NaiveDatetime | None = None
+    planned_end: NaiveDatetime | None = None
+
+    @model_validator(mode="after")
+    def validate_planned_window(self):
+        if (self.planned_start is None) != (self.planned_end is None):
+            raise ValueError("请同时填写计划检修的开始和结束时间")
+        if self.planned_start is not None and self.planned_end is not None and self.planned_start >= self.planned_end:
+            raise ValueError("计划检修结束时间须晚于开始时间")
+        return self
+
+
+class RepairInput(ShutdownInput):
+    result: Text = ""
+    retest_at: NaiveDatetime | None = None
+    retest_value: Measurement | None = None
+    conclusion: Text = ""
+    spare_code: Annotated[str, StringConstraints(max_length=32)] | None = None
+    quantity: Annotated[int, Field(gt=0, le=10000)] | None = None
+    archive_note: Text = ""
+
+    @model_validator(mode="after")
+    def validate_parts(self):
+        if (self.spare_code is None) != (self.quantity is None):
+            raise ValueError("备件和用量须一起填写")
         return self

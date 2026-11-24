@@ -21,19 +21,19 @@ function draw() {
     xAxis: {
       type: 'category',
       data: ordered.value.map(row => row.at.slice(5, 16).replace('T', ' ')),
-      axisLabel: {color: '#625e59', hideOverlap: true},
-      axisLine: {lineStyle: {color: '#d9d4ce'}},
+      axisLabel: {color: '#606982', hideOverlap: true},
+      axisLine: {lineStyle: {color: '#dce3ee'}},
     },
     yAxis: {
       type: 'value', min: 0,
-      axisLabel: {color: '#625e59'}, splitLine: {lineStyle: {color: '#ebe8e4'}},
+      axisLabel: {color: '#606982'}, splitLine: {lineStyle: {color: '#edf0f5'}},
     },
     series: [
       {name: '测值', type: 'line', data: ordered.value.map(row => row.value),
-        showSymbol: true, symbolSize: 9, lineStyle: {color: '#474039', width: 3}, itemStyle: {color: '#474039'}},
+        showSymbol: true, symbolSize: 8, areaStyle: {color: '#79cfbd', opacity: 0.2}, lineStyle: {color: '#198b80', width: 3}, itemStyle: {color: '#198b80'}},
       {name: '异常', type: 'scatter', data: ordered.value.map(row => row.abnormal ? row.value : null),
-        symbol: 'diamond', symbolSize: 15, itemStyle: {color: '#b6532f'},
-        label: {show: true, position: 'top', formatter: '异常', color: '#913f24', fontWeight: 600}},
+        symbol: 'diamond', symbolSize: 15, itemStyle: {color: '#b27334'},
+        label: {show: true, position: 'top', formatter: '异常', color: '#86490e', fontWeight: 600}},
       {name: '复测', type: 'scatter', data: ordered.value.map(row => row.retest ? row.value : null),
         symbol: 'circle', symbolSize: 13, itemStyle: {color: '#14795e'},
         label: {show: true, position: 'top', formatter: '复测', color: '#106147'}},
@@ -53,5 +53,5 @@ onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose() })
 </script>
 
 <template>
-  <div ref="target" class="chart" role="img" aria-label="密封漏水量历史趋势"></div>
+  <div role="img" aria-label="密封漏水量历史趋势"><div ref="target" class="chart"></div></div>
 </template>

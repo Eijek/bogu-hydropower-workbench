@@ -6,8 +6,8 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from hwm.db import engine
-from hwm.models import Checklist, Component, Defect, DefectEvent, Equipment, Inspection, MeasuringPoint, Repair, Spare
-from hwm.schemas import InspectionInput, RepairInput
+from hwm.models import Checklist, Component, Defect, DefectEvent, DefectPlan, Equipment, Inspection, MeasuringPoint, Repair, Spare
+from hwm.schemas import DefectPlanInput, InspectionInput, RepairInput
 
 app = FastAPI(title="水电站智能维护工作台", version="0.1.0")
 
@@ -68,7 +68,11 @@ def equipment_detail(code: str):
             "code": equipment.code,
             "name": equipment.name,
             "points": [
-                {"id": point.id, "name": point.name, "unit": point.unit, "component": component.name}
+                {
+                    "id": point.id, "name": point.name, "unit": point.unit,
+                    "component": component.name, "component_id": component.id,
+                    "demo_wear_mm": component.demo_wear_mm,
+                }
                 for point, component in points
             ],
             "history": history,
@@ -108,6 +112,7 @@ def defect_detail(defect_id: int):
         point = session.get(MeasuringPoint, inspection.point_id)
         component = session.get(Component, point.component_id)
         repair = session.get(Repair, defect_id)
+        plan = session.get(DefectPlan, defect_id)
         events = session.scalars(select(DefectEvent).where(DefectEvent.defect_id == defect.id).order_by(DefectEvent.id))
         checklist = session.get(Checklist, "DEMO-SOP-01")
         return {
@@ -119,11 +124,33 @@ def defect_detail(defect_id: int):
             "unit": point.unit,
             "inspection": {**inspection_payload(inspection, defect), "photo": inspection.photo},
             "repair": repair_payload(repair) if repair else None,
+            "plan": {key: getattr(plan, key) for key in DefectPlanInput.model_fields} if plan else None,
             "events": [{"at": event.at, "action": event.action} for event in events],
             "spares": [spare_payload(spare) for spare in session.scalars(select(Spare).order_by(Spare.code))],
             "checklist": {"code": checklist.code, "title": checklist.title, "steps": checklist.steps.splitlines()}
             if checklist else None,
         }
+
+
+@app.put("/api/v1/defects/{defect_id}/plan")
+def save_defect_plan(defect_id: int, payload: DefectPlanInput):
+    with Session(engine) as session:
+        session.execute(text("BEGIN IMMEDIATE"))
+        defect = get_or_404(session, Defect, defect_id, "未找到缺陷")
+        if defect.status == "archived":
+            raise HTTPException(409, "该记录已归档")
+        plan = session.get(DefectPlan, defect_id)
+        values = payload.model_dump()
+        if plan is None:
+            session.add(DefectPlan(defect_id=defect_id, **values))
+        elif all(getattr(plan, key) == value for key, value in values.items()):
+            return values
+        else:
+            for key, value in values.items():
+                setattr(plan, key, value)
+        session.add(DefectEvent(defect_id=defect_id, action="plan_saved", at=now()))
+        session.commit()
+        return values
 
 
 @app.put("/api/v1/defects/{defect_id}/repair")
@@ -140,6 +167,14 @@ def save_repair(defect_id: int, payload: RepairInput):
             get_or_404(session, Spare, payload.spare_code, "未找到备件")
         repair = session.get(Repair, defect_id)
         values = payload.model_dump()
+        if repair is not None:
+            # Older forms edited shutdown in the repair. Preserve it when a new
+            # client performs a partial update without the legacy fields.
+            if "shutdown" not in payload.model_fields_set:
+                for key in ("shutdown", "shutdown_scope", "shutdown_start", "shutdown_end"):
+                    values[key] = getattr(repair, key)
+            if "archive_note" not in payload.model_fields_set:
+                values["archive_note"] = repair.archive_note
         if repair is not None and all(getattr(repair, key) == value for key, value in values.items()):
             return {"id": defect.id, "status": defect.status}
         if repair is None:
@@ -163,7 +198,8 @@ def archive_defect(defect_id: int):
         repair = session.get(Repair, defect_id)
         if not repair or not repair.result or repair.retest_value is None or not repair.retest_at or not repair.conclusion:
             raise HTTPException(422, "归档前须填写处理结果、复测时间、复测值及结论")
-        if repair.shutdown and not all((repair.shutdown_scope, repair.shutdown_start, repair.shutdown_end)):
+        plan = session.get(DefectPlan, defect_id) or repair
+        if plan.shutdown and not all((plan.shutdown_scope, plan.shutdown_start, plan.shutdown_end)):
             raise HTTPException(422, "计划停机须填写范围、开始及结束时间")
         repair.archived_at = now()
         defect.status = "archived"

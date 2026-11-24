@@ -1,15 +1,27 @@
 # 水电站智能维护工作台
 
-开发范围与版本日志见 [开发者手册](开发者手册.md)。首版是本地课题演示。
+开发范围与版本日志见 [开发者手册](开发者手册.md)。首版是本地课题演示。接手续读「先读我.md」和「交接资料/当前进度与工作流.md」。
 
-## 环境
+## macOS 应用
+
+在 Apple 芯片且运行 macOS 26 或更新版本的 Mac 上，双击「应用」目录里的「水电站智能维护工作台.app」。应用会自动启动内置数据服务，使用 Application Support 下的独立演示库。侧栏覆盖设备总览、巡检上报、缺陷与维修、设备履历、现场巡检和维修复测。
+
+重新构建时，先在 `backend/` 执行 `uv sync --locked`，再从项目根目录运行 `bash macos/scripts/build-app.sh`。构建需要 Xcode 对应的 macOS 26 或更新 SDK。脚本生成本机签名的应用和 ZIP。若已用单独的 Python 运行时和依赖安装目录，可用 `HWM_PYTHON` 和 `HWM_SITE_PACKAGES` 指定位置。
+
+首次启动可用 `HWM_IMPORT_DB` 指定旧版 SQLite 文件。自检可执行：
+
+```sh
+"./应用/水电站智能维护工作台.app/Contents/MacOS/MaintenanceWorkbench" --self-test
+```
+
+## 网页版本环境
 
 - Node.js 24.12 或更新的 24.x 与 npm
 - Python 3.12 和 uv
 
-本工作区临时安装的 Node.js 位于项目上两级的 `work/toolchain/node-v24.22.3-darwin-arm64/bin`。若系统已配置 Node.js，可用系统版本。
+网页维护使用本机可调用的 Node.js 24.x 与 npm。运行前可通过 `node -v` 和 `npm -v` 核对环境。
 
-## 本地启动
+## 网页版本启动
 
 从项目根目录打开两个终端。在后端终端执行：
 

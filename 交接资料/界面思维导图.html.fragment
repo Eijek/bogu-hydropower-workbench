@@ -1,0 +1,219 @@
+<div id="maintenance-interface-map">
+  <h1 class="map-root">水电站智能维护工作台</h1>
+  <div class="map-branches">
+    <section aria-labelledby="mac-branches">
+      <h2 id="mac-branches">Mac 横版 · 8 个主界面</h2>
+      <div class="map-tree">
+        <details id="map-home" open>
+          <summary class="cursor-interaction">工作台</summary>
+          <ul class="map-functions">
+            <li><strong>机组概况</strong><ul><li>机组编号、运行状态、最近同步时间</li></ul></li>
+            <li><strong>最新测值</strong><ul><li>读数、单位、巡检时间、异常状态</li><li>点击卡片悬浮展开，再进入<a href="#map-inspect">趋势与巡检</a></li></ul></li>
+            <li><strong>待办与近期检修</strong><ul><li>待研判缺陷 → <a href="#map-defect">缺陷详情</a></li><li>近期检修 → <a href="#map-schedule">检修计划</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-history">
+          <summary class="cursor-interaction">设备台账与维修履历</summary>
+          <ul class="map-functions">
+            <li><strong>设备台账</strong><ul><li>机组 → 部件 → 测点</li><li>主轴密封、叶片、轴承、紧固件</li></ul></li>
+            <li><strong>部件检查卡</strong><ul><li>点位、检查照片、磨损量、历史更换</li><li>轴承实测值与上次基准对比</li></ul></li>
+            <li><strong>维修履历</strong><ul><li>按机组、部件、日期、状态筛选</li><li>回看巡检 → 缺陷 → 换件 → 复测 → 归档</li><li>归档记录可进入<a href="#map-knowledge">案例复盘</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-inspect">
+          <summary class="cursor-interaction">状态监测与定期巡检</summary>
+          <ul class="map-functions">
+            <li><strong>测值趋势与异常回看</strong><ul><li>切换机组、点位、时段和测量类型</li><li>点异常标记查看原始读数，可沿时间线回看失电前的振动与摆度</li></ul></li>
+            <li><strong>巡检模板</strong><ul><li>日常养护、定期检修、专项检查</li><li>叶片复检带入上次测量位置和结果</li></ul></li>
+            <li><strong>巡检录入</strong><ul><li>测点、实测值、单位、时间、异常描述、照片</li><li>正常 → <a href="#map-history">设备履历</a>；异常 → <a href="#map-defect">缺陷研判</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-defect">
+          <summary class="cursor-interaction">缺陷研判与应急协同</summary>
+          <ul class="map-functions">
+            <li><strong>缺陷队列</strong><ul><li>按机组、等级、优先级、状态筛选</li><li>打开记录，查看原始巡检、照片和异常时间线</li></ul></li>
+            <li><strong>研判与检查范围</strong><ul><li>记录等级、优先级、检查点及注意事项</li><li>反复松动或防松线错位按点位、规格、批次回看</li></ul></li>
+            <li><strong>处置去向</strong><ul><li>确认安排 → <a href="#map-schedule">检修排程</a></li><li>查规格和交期 → <a href="#map-parts">备件与换新</a></li><li>查看同类问题和排查建议 → <a href="#map-knowledge">知识库</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-schedule">
+          <summary class="cursor-interaction">检修排程与派工</summary>
+          <ul class="map-functions">
+            <li><strong>计划与优先级</strong><ul><li>从缺陷带入机组、部件、优先级</li><li>参考历次油样结果、严重程度与备件到货时间</li></ul></li>
+            <li><strong>检修窗口</strong><ul><li>选择计划起止时间</li><li>涉及停机时填写机组编号、停机范围和起止时间</li><li>查看演示用机组安排及电压支撑任务</li></ul></li>
+            <li><strong>作业准备</strong><ul><li>绑定检查清单、作业安排和注意事项</li><li>进入<a href="#map-field-repair">现场维修与复测</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-accept">
+          <summary class="cursor-interaction">现场作业与验收</summary>
+          <ul class="map-functions">
+            <li><strong>作业记录</strong><ul><li>回看原始异常、计划、检查清单</li><li>记录处理措施、现场照片及备件用量</li></ul></li>
+            <li><strong>复测对照</strong><ul><li>同测点维修前后值、单位、复测时间、结论</li><li>样例为密封漏水量 3.4 → 1.3 L/min</li></ul></li>
+            <li><strong>验收与归档</strong><ul><li>处理和复测信息齐全后提交验收</li><li>通过 → <a href="#map-history">设备履历</a>；退回补做 → <a href="#map-field-repair">维修与复测</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-parts">
+          <summary class="cursor-interaction">备件与换新管理</summary>
+          <ul class="map-functions">
+            <li><strong>备件查询</strong><ul><li>按原规格、适用部件、编号筛选</li><li>查看库存、到货周期、批次及替换规格资料</li></ul></li>
+            <li><strong>备件准备</strong><ul><li>用样例库存、交期和换件周期查看准备优先级</li></ul></li>
+            <li><strong>用料与换件</strong><ul><li>选择备件及用量 → <a href="#map-accept">作业记录</a></li><li>查看更换时间、原因和部件照片 → <a href="#map-history">设备履历</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-knowledge">
+          <summary class="cursor-interaction">SOP、知识库与维修复盘</summary>
+          <ul class="map-functions">
+            <li><strong>SOP 清单</strong><ul><li>按部件与故障类别查找</li><li>核对项目、记录要求和复测检查点 → <a href="#map-field-repair">现场作业</a></li></ul></li>
+            <li><strong>故障知识</strong><ul><li>典型故障照片、现场现象、批次、排查建议</li><li>查看相似案例的原始测值、维修和验收结果</li></ul></li>
+            <li><strong>维修复盘与案例</strong><ul><li>从归档形成时间线、处置记录和经验摘要</li><li>停运事件整理为实训案例</li><li>密封失效的照片和运行记录可整理为材料评估资料</li></ul></li>
+          </ul>
+        </details>
+      </div>
+    </section>
+    <section aria-labelledby="field-branches">
+      <h2 id="field-branches">竖版现场 · 2 个画板</h2>
+      <div class="map-tree">
+        <details id="map-field-inspect" open>
+          <summary class="cursor-interaction">现场巡检</summary>
+          <ul class="map-functions">
+            <li><strong>确认巡检对象</strong><ul><li>机组、部件、测点、检查项</li></ul></li>
+            <li><strong>填写现场数据</strong><ul><li>时间、读数、单位、异常描述、照片</li></ul></li>
+            <li><strong>提交</strong><ul><li>正常 → <a href="#map-history">履历</a>；异常 → <a href="#map-defect">研判</a></li></ul></li>
+          </ul>
+        </details>
+        <details id="map-field-repair">
+          <summary class="cursor-interaction">维修与复测</summary>
+          <ul class="map-functions">
+            <li><strong>带入作业信息</strong><ul><li>原始读数、缺陷、检修计划、SOP</li></ul></li>
+            <li><strong>处理与复测记录</strong><ul><li>处理结果、用料、照片</li><li>复测时间、同测点实测值、结论</li></ul></li>
+            <li><strong>提交</strong><ul><li>保存记录 → <a href="#map-accept">桌面验收</a></li><li>收到退回意见 → 补做或复测后重交</li></ul></li>
+          </ul>
+        </details>
+      </div>
+    </section>
+  </div>
+  <section class="map-route" aria-labelledby="route-heading">
+    <h2 id="route-heading">主轴密封渗漏 · 跨页主线</h2>
+    <ol aria-label="按处理顺序排列，点击可展开对应分支">
+      <li><a href="#map-home">发现异常</a></li>
+      <li><a href="#map-field-inspect">现场巡检</a></li>
+      <li><a href="#map-defect">缺陷研判</a></li>
+      <li><a href="#map-schedule">安排检修</a></li>
+      <li><a href="#map-field-repair">维修复测</a></li>
+      <li><a href="#map-accept">验收</a></li>
+      <li><a href="#map-history">归档回看</a></li>
+    </ol>
+    <p>作业期间可查<a href="#map-parts">备件</a>和<a href="#map-knowledge">SOP</a>。各页沿用同一机组、部件、测点和缺陷记录。</p>
+  </section>
+</div>
+<style>
+#maintenance-interface-map {
+  --map-gap: calc(var(--font-size-base, 14px) * 1);
+  --map-indent: calc(var(--map-gap) * 1.1);
+  display: grid;
+  gap: var(--map-gap);
+  color: var(--foreground);
+}
+#maintenance-interface-map .map-root {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  padding: calc(var(--map-gap) * .65) var(--map-gap);
+  border-radius: 8px;
+  font-weight: 500;
+}
+#maintenance-interface-map .map-branches {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: calc(var(--map-gap) * 1.45);
+}
+#maintenance-interface-map .map-branches > section,
+#maintenance-interface-map .map-route {
+  border-top: 1px solid var(--border);
+  padding-top: calc(var(--map-gap) * .65);
+  min-width: 0;
+}
+#maintenance-interface-map .map-tree {
+  margin-top: calc(var(--map-gap) * .5);
+  border-left: 1px solid var(--border);
+  padding-left: var(--map-indent);
+}
+#maintenance-interface-map details { position: relative; }
+#maintenance-interface-map details::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--map-gap) * 1.05);
+  left: calc(var(--map-indent) * -1);
+  width: calc(var(--map-indent) * .7);
+  border-top: 1px solid var(--border);
+  pointer-events: none;
+}
+#maintenance-interface-map summary {
+  min-height: calc(var(--map-gap) * 2.1);
+  padding: calc(var(--map-gap) * .35) 0;
+  box-sizing: border-box;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#maintenance-interface-map summary::marker { color: var(--viz-series-1); }
+#maintenance-interface-map .map-functions {
+  border-left: 1px solid var(--border);
+  margin: 0 0 calc(var(--map-gap) * .55) calc(var(--map-gap) * .4);
+  padding-left: var(--map-indent);
+}
+#maintenance-interface-map .map-functions > li { margin-block: calc(var(--map-gap) * .25); }
+#maintenance-interface-map .map-functions ul { margin: 0; padding-left: var(--map-indent); }
+#maintenance-interface-map strong { font-weight: 500; }
+#maintenance-interface-map a { text-decoration: underline; text-underline-offset: .18em; overflow-wrap: anywhere; }
+#maintenance-interface-map .map-route ol {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--map-gap) * .35) calc(var(--map-gap) * .65);
+  padding: 0;
+  margin: calc(var(--map-gap) * .55) 0;
+}
+#maintenance-interface-map .map-route li:not(:last-child)::after { content: " →"; margin-left: calc(var(--map-gap) * .5); }
+@media (max-width: 540px) {
+  #maintenance-interface-map .map-branches { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  #maintenance-interface-map summary { min-height: 44px; }
+}
+</style>
+<script>
+{
+  const map = document.getElementById("maintenance-interface-map");
+  const branches = [...map.querySelectorAll("details")];
+
+  function restore(state) {
+    const open = state?.privateContent?.open;
+    if (!Array.isArray(open)) return;
+    for (const branch of branches) branch.open = open.includes(branch.id);
+  }
+
+  restore(window.openai?.widgetState);
+  window.addEventListener("openai:set_globals", event => restore(event.detail?.globals?.widgetState));
+
+  function remember() {
+    const open = branches.filter(branch => branch.open).map(branch => branch.id);
+    window.openai?.setWidgetState?.({ privateContent: { open }, modelContent: null })?.catch(() => {});
+  }
+
+  map.addEventListener("click", event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link) {
+      const branch = branches.find(item => "#" + item.id === link.getAttribute("href"));
+      if (!branch) return;
+      event.preventDefault();
+      branch.open = true;
+      branch.querySelector("summary").focus({ preventScroll: true });
+      branch.scrollIntoView({ block: "nearest" });
+      remember();
+    } else if (event.target.closest("summary")) {
+      requestAnimationFrame(remember);
+    }
+  });
+}
+</script>

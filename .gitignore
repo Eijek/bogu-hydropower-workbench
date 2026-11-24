@@ -9,3 +9,5 @@ __pycache__/
 *.db-shm
 playwright-report/
 test-results/
+
+/应用/

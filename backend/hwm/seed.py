@@ -13,9 +13,12 @@ def main(history_only: bool = False):
         if session.get(Equipment, "HWM-01") is None:
             session.add(Equipment(code="HWM-01", name="演示机组"))
             session.flush()
-        if session.get(Component, 1) is None:
-            session.add(Component(id=1, equipment_code="HWM-01", name="主轴密封"))
+        component = session.get(Component, 1)
+        if component is None:
+            session.add(Component(id=1, equipment_code="HWM-01", name="主轴密封", demo_wear_mm=0.6))
             session.flush()
+        elif component.equipment_code == "HWM-01" and component.demo_wear_mm is None:
+            component.demo_wear_mm = 0.6
         if session.get(MeasuringPoint, 1) is None:
             session.add(MeasuringPoint(id=1, component_id=1, name="密封漏水量", unit="L/min"))
         if session.get(Spare, "DEMO-SEAL-01") is None:

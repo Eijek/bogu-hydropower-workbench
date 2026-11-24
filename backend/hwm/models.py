@@ -19,6 +19,7 @@ class Component(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     equipment_code: Mapped[str] = mapped_column(ForeignKey("equipment.code"), index=True)
     name: Mapped[str] = mapped_column(String(120))
+    demo_wear_mm: Mapped[float | None] = mapped_column(Float)
 
 
 class MeasuringPoint(Base):
@@ -49,6 +50,20 @@ class Defect(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     inspection_id: Mapped[int] = mapped_column(ForeignKey("inspection.id"), unique=True)
     status: Mapped[str] = mapped_column(String(24), default="pending")
+
+
+class DefectPlan(Base):
+    __tablename__ = "defect_plan"
+
+    defect_id: Mapped[int] = mapped_column(ForeignKey("defect.id"), primary_key=True)
+    severity: Mapped[str | None] = mapped_column(String(16))
+    priority: Mapped[str | None] = mapped_column(String(2))
+    planned_start: Mapped[datetime | None] = mapped_column(DateTime)
+    planned_end: Mapped[datetime | None] = mapped_column(DateTime)
+    shutdown: Mapped[bool] = mapped_column(Boolean)
+    shutdown_scope: Mapped[str] = mapped_column(Text)
+    shutdown_start: Mapped[datetime | None] = mapped_column(DateTime)
+    shutdown_end: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class Spare(Base):
@@ -83,6 +98,7 @@ class Repair(Base):
     shutdown_scope: Mapped[str] = mapped_column(Text)
     shutdown_start: Mapped[datetime | None] = mapped_column(DateTime)
     shutdown_end: Mapped[datetime | None] = mapped_column(DateTime)
+    archive_note: Mapped[str] = mapped_column(Text, server_default="")
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
 
 

@@ -9,6 +9,8 @@ export interface Point {
   name: string
   unit: string
   component: string
+  component_id: number
+  demo_wear_mm: number | null
 }
 
 export interface Repair {
@@ -22,6 +24,7 @@ export interface Repair {
   shutdown_scope: string
   shutdown_start: string | null
   shutdown_end: string | null
+  archive_note?: string
   archived_at?: string | null
 }
 
@@ -43,6 +46,20 @@ export interface Equipment {
   history: (Inspection & {repair: Repair | null})[]
 }
 
+export const severityLabel = {minor: '轻微', moderate: '一般', major: '严重'} as const
+export const priorityLabel = {P1: '优先处理', P2: '计划处理', P3: '跟踪观察'} as const
+
+export interface DefectPlan {
+  severity: keyof typeof severityLabel | null
+  priority: keyof typeof priorityLabel | null
+  planned_start: string | null
+  planned_end: string | null
+  shutdown: boolean
+  shutdown_scope: string
+  shutdown_start: string | null
+  shutdown_end: string | null
+}
+
 export interface Defect {
   id: number
   status: Status
@@ -52,7 +69,8 @@ export interface Defect {
   unit: string
   inspection: Inspection & {photo: string | null}
   repair: Repair | null
-  events: {at: string; action: 'reported' | 'repair_saved' | 'archived'}[]
+  plan: DefectPlan | null
+  events: {at: string; action: 'reported' | 'plan_saved' | 'repair_saved' | 'archived'}[]
   spares: {code: string; name: string; specification: string; stock: number; lead_days: number}[]
   checklist: {code: string; title: string; steps: string[]} | null
 }
@@ -81,6 +99,10 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     throw new Error('操作未完成，请稍后重试。')
   }
   return payload as T
+}
+
+export function equipmentName(code: string) {
+  return code === 'HWM-01' ? '01 号机组' : code
 }
 
 export function timestamp(value: string | null | undefined) {

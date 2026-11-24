@@ -1,38 +1,43 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { api, statusLabel, timestamp, type Equipment } from '../api'
+import { api, equipmentName, timestamp, type Equipment } from '../api'
 import { useReporting } from '../reporting'
 import TrendChart from '../components/TrendChart.vue'
+import UiIcon from '../components/UiIcon.vue'
+import HistoryTable from '../components/HistoryTable.vue'
+import SealDiagram from '../components/SealDiagram.vue'
 
 const props = defineProps<{code: string}>()
 const equipment = ref<Equipment>()
 const error = ref('')
 const selected = ref<number>()
 const result = useReporting().takeNotice()
-
+const home = computed(() => '/equipment/' + encodeURIComponent(props.code))
 const point = computed(() => equipment.value?.points.find(item => item.id === selected.value))
 const rows = computed(() => equipment.value?.history.filter(row => row.point_id === selected.value) ?? [])
-const pending = computed(() => equipment.value?.history.filter(row => row.status === 'pending' || row.status === 'in_progress').length ?? 0)
+const outstanding = computed(() => equipment.value?.history.filter(row => row.status === 'pending' || row.status === 'in_progress') ?? [])
+const awaiting = computed(() => outstanding.value[0])
 const last = computed(() => rows.value[0])
-const awaiting = computed(() => equipment.value?.history.find(row => row.status === 'pending' || row.status === 'in_progress'))
-const abnormalCount = computed(() => rows.value.filter(row => row.abnormal).length)
-const retest = computed(() => rows.value.find(row => row.status === 'archived' && row.repair?.retest_value != null)?.repair)
+const sameDay = computed(() => rows.value.filter(row => row.measured_at.slice(0, 10) === last.value?.measured_at.slice(0, 10)))
+const abnormalCount = computed(() => sameDay.value.filter(row => row.abnormal).length)
+const archivedRows = computed(() => rows.value.filter(row => row.status === 'archived' && row.repair))
+const lastRetest = computed(() => [...archivedRows.value].sort((a,b) => (b.repair?.retest_at || '').localeCompare(a.repair?.retest_at || ''))[0]?.repair)
+const latestPart = computed(() => equipment.value?.history.find(row => row.status === 'archived'
+  && row.repair?.spare_code && equipment.value?.points.find(item => item.id === row.point_id)?.component_id === point.value?.component_id))
 const trendMode = ref<'all' | 'inspection' | 'retest'>('all')
-const trendModes = [{ id: 'all', label: '全部' }, { id: 'inspection', label: '巡检' }, { id: 'retest', label: '复测' }] as const
-const defectShare = computed(() => {
-  const total = equipment.value?.history.filter(row => row.defect_id !== null).length ?? 0
-  return total ? (pending.value / total) * 100 : 0
-})
+const trendModes = [{id: 'all', label: '全部'}, {id: 'inspection', label: '巡检'}, {id: 'retest', label: '复测'}] as const
 const samples = computed(() => rows.value.flatMap(row => {
-  const base = {at: row.measured_at, value: row.value, abnormal: row.abnormal, retest: false}
+  const reading = {at: row.measured_at, value: row.value, abnormal: row.abnormal, retest: false}
   const repair = row.repair
-  if (row.status !== 'archived' || !repair?.retest_at || repair.retest_value === null) return [base]
-  return [base, {at: repair.retest_at, value: repair.retest_value, abnormal: false, retest: true}]
-}))
-
-const filteredSamples = computed(() => samples.value.filter(row => (
-  trendMode.value === 'all' || row.retest === (trendMode.value === 'retest')
-)))
+  if (row.status !== 'archived' || !repair?.retest_at || repair.retest_value === null) return [reading]
+  return [reading, {at: repair.retest_at, value: repair.retest_value, abnormal: false, retest: true}]
+}).filter(row => trendMode.value === 'all' || row.retest === (trendMode.value === 'retest')))
+const stats = computed(() => [
+  {title:'最近巡检测值', value:last.value?.value ?? '—', unit:point.value?.unit, note:timestamp(last.value?.measured_at), icon:'drop', tone:'teal'},
+  {title:'未归档缺陷', value:outstanding.value.length, unit:'条', note:awaiting.value?.description || '当前无待处理记录', icon:'warning', tone:'amber'},
+  {title:'最近巡检日', value:sameDay.value.length, unit:'条', note:'正常 ' + (sameDay.value.length - abnormalCount.value) + ' · 异常 ' + abnormalCount.value, icon:'file', tone:'blue'},
+  {title:'最近复测', value:lastRetest.value?.retest_value ?? '—', unit:lastRetest.value ? point.value?.unit : '', note:timestamp(lastRetest.value?.retest_at), icon:'trend', tone:'green'},
+])
 
 onMounted(async () => {
   try {
@@ -45,96 +50,56 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="crumb">设备台账 <span>/</span> {{ code }}</div>
+  <header class="page-head">
+    <div><h1>设备总览</h1><p>{{ equipmentName(code) }} · {{ equipment?.name || '设备' }}<template v-if="point"> / {{ point.component }}</template></p></div>
+    <div class="page-actions">
+      <RouterLink class="secondary-button" :to="home + '/history'">查看完整履历</RouterLink>
+      <RouterLink class="primary-button" :to="home + '/inspections/new'"><UiIcon name="plus" />新建巡检</RouterLink>
+    </div>
+  </header>
   <ElAlert v-if="error" :title="error" type="error" :closable="false" />
   <p v-else-if="!equipment" role="status">正在读取机组…</p>
   <template v-else>
     <ElAlert v-if="result" :title="result" type="success" :closable="false" />
-    <div class="dashboard-hero">
-      <div class="hero-intro">
-        <header class="hero-heading">
-          <h1>{{ equipment.code }} <span>{{ equipment.name }}</span></h1>
-        </header>
-        <section class="queue-card" aria-label="当前任务">
-          <div>
-            <h2>未归档缺陷</h2>
-            <strong class="queue-count">{{ pending }} <small>条</small></strong>
+    <section class="stats-grid" aria-label="设备摘要">
+      <article v-for="stat in stats" :key="stat.title" class="card stat" :class="'stat-' + stat.tone">
+        <div class="stat-heading"><span class="tinted-icon" :data-tone="stat.tone"><UiIcon :name="stat.icon" /></span>{{ stat.title }}</div>
+        <strong>{{ stat.value }} <small>{{ stat.unit }}</small></strong><small>{{ stat.note }}</small>
+      </article>
+    </section>
+    <div class="overview-layout">
+      <section id="measurement-trend" class="card content-card">
+        <div class="section-head"><div><h2>{{ point?.name ?? '测点' }}趋势</h2><p>同一测点 · {{ point?.unit ?? '—' }}</p></div>
+          <label v-if="equipment.points.length > 1">测点 <select v-model.number="selected"><option v-for="item in equipment.points" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+          <div class="segmented" role="group" aria-label="趋势记录类型">
+            <button v-for="mode in trendModes" :key="mode.id" type="button" :aria-pressed="trendMode === mode.id" @click="trendMode = mode.id">{{ mode.label }}</button>
           </div>
-          <RouterLink v-if="awaiting?.defect_id" :to="'/defects/' + awaiting.defect_id" class="queue-action" aria-label="打开待处理缺陷">↗</RouterLink>
-          <span v-else class="queue-action queue-clear" aria-label="无待处理缺陷">✓</span>
-          <div class="queue-progress">
-            <div class="queue-meter" aria-hidden="true"><span :style="{ width: defectShare + '%' }"></span></div>
-            <small class="queue-note">{{ pending ? '有异常记录待处理' : '当前无待处理记录' }}</small>
-          </div>
-        </section>
-        <nav class="quick-actions" aria-label="快捷入口">
-          <RouterLink :to="'/equipment/' + code + '/inspections/new'"><span aria-hidden="true">＋</span>巡检上报</RouterLink>
-          <a href="#measurement-trend"><span aria-hidden="true">≋</span>测点趋势</a>
-          <a href="#equipment-history"><span aria-hidden="true">▤</span>设备履历</a>
-        </nav>
-      </div>
-      <section class="reading-glass" aria-label="最近巡检">
-        <RouterLink class="primary-button" :to="'/equipment/' + code + '/inspections/new'">＋ 新建巡检</RouterLink>
-        <div class="reading-heading">
-          <h2>最近巡检测值</h2>
-          <strong>{{ last?.value ?? '—' }} <small>{{ point?.unit }}</small></strong>
-          <div class="reading-meta"><small>{{ timestamp(last?.measured_at) }}</small><span v-if="last?.abnormal" class="reading-flag">异常</span></div>
         </div>
-        <p v-if="last?.description" class="reading-note">{{ last.description }}</p>
-        <dl class="reading-details">
-          <div><dt>检查部件</dt><dd>{{ point?.component || '—' }}</dd></div>
-          <div><dt>测点</dt><dd>{{ point?.name || '—' }}</dd></div>
-        </dl>
-        <RouterLink v-if="last?.defect_id" :to="'/defects/' + last.defect_id" class="reading-link">查看巡检记录</RouterLink>
-        <a v-else href="#equipment-history" class="reading-link">查看设备履历</a>
+        <TrendChart v-if="samples.length" :samples="samples" :unit="point?.unit ?? ''" />
+        <p v-else class="empty-state">暂无此类型的测量值。</p>
+      </section>
+      <section class="card content-card">
+        <div class="section-head"><h2>当前待办</h2><span v-if="awaiting" class="status-pill" :data-status="awaiting.status">{{ awaiting.status === 'pending' ? '待处理' : '处理中' }}</span></div>
+        <div v-if="awaiting" class="inset">
+          <h3>{{ awaiting.description || '异常巡检' }}</h3><p class="muted">{{ timestamp(awaiting.measured_at) }} · {{ awaiting.value }} {{ equipment.points.find(item => item.id === awaiting.point_id)?.unit }}</p>
+          <p class="muted">来源：定期巡检</p>
+        </div>
+        <p v-else class="empty-state">当前无待处理记录。</p>
+        <div v-if="awaiting?.defect_id" class="panel-actions"><RouterLink class="secondary-button" :to="'/defects/' + awaiting.defect_id">进入缺陷详情</RouterLink></div>
+      </section>
+      <section class="card content-card">
+        <div class="section-head"><h2>最近记录</h2><RouterLink class="secondary-button" :to="home + '/history'">查看履历</RouterLink></div>
+        <HistoryTable :rows="equipment.history.slice(0, 3)" :points="equipment.points" compact />
+      </section>
+      <section v-if="point?.demo_wear_mm != null" class="card content-card">
+        <div class="section-head"><h2>{{ point.component }}检查卡</h2><span class="status-pill" data-status="demo">示意数据</span></div>
+        <div class="part-grid">
+          <SealDiagram />
+          <dl class="part-details"><div><dt>模拟磨损量</dt><dd>{{ point.demo_wear_mm }} mm</dd></div>
+            <div><dt>最近换件</dt><dd v-if="latestPart?.repair">{{ latestPart.repair.spare_code }} · {{ latestPart.repair.quantity }} 件</dd><dd v-else>待登记</dd></div></dl>
+        </div>
+        <div class="panel-actions"><RouterLink class="secondary-button" :to="{path: home + '/history', query: {status: 'archived', component: String(point.component_id)}}">查看换件履历</RouterLink></div>
       </section>
     </div>
-    <section id="measurement-trend" class="dashboard-summary" aria-labelledby="summary-title">
-      <div class="section-head summary-head">
-        <h2 id="summary-title">测点概览</h2>
-        <div class="segmented" role="group" aria-label="趋势记录类型">
-          <button v-for="mode in trendModes" :key="mode.id" type="button" :aria-pressed="trendMode === mode.id" @click="trendMode = mode.id">{{ mode.label }}</button>
-        </div>
-      </div>
-      <div class="summary-cards">
-        <article class="overview-tile counts-tile">
-          <h3>巡检记录</h3>
-          <div class="counts-body">
-            <span class="counts-ring" aria-hidden="true" :style="{ '--abnormal-share': (rows.length ? abnormalCount / rows.length * 100 : 0) + '%' }"></span>
-            <dl><div><dt>异常</dt><dd>{{ abnormalCount }} 条</dd></div><div><dt>正常</dt><dd>{{ rows.length - abnormalCount }} 条</dd></div></dl>
-          </div>
-        </article>
-        <div class="overview-tile trend-panel">
-        <div class="section-head"><div><h3>{{ point?.name ?? '测点' }}趋势</h3><p>单位 {{ point?.unit || '—' }}</p></div>
-          <label v-if="equipment.points.length > 1">测点 <select v-model.number="selected"><option v-for="item in equipment.points" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-        </div>
-        <TrendChart v-if="filteredSamples.length" :samples="filteredSamples" :unit="point?.unit ?? ''" />
-        <p v-else class="muted">暂无此类型的测量值。</p>
-        </div>
-        <article class="overview-tile retest-tile">
-          <h3>最近复测</h3>
-          <strong>{{ retest?.retest_value ?? '—' }} <small v-if="retest">{{ point?.unit }}</small></strong>
-          <small>{{ retest ? timestamp(retest.retest_at) : '暂无复测记录' }}</small>
-        </article>
-      </div>
-    </section>
-    <section id="equipment-history" class="card content-card">
-      <div class="section-head"><div><h2>设备履历</h2><p>按巡检时间从近到远排列</p></div></div>
-      <div v-if="rows.length" class="table-scroll">
-        <table>
-          <thead><tr><th>巡检时间</th><th>记录</th><th>测值</th><th>状态</th><th>详情</th></tr></thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.id">
-              <td>{{ timestamp(row.measured_at) }}</td>
-              <td>{{ row.description || '巡检记录' }}<small v-if="row.status === 'archived' && row.repair" class="block muted">复测 {{ row.repair.retest_value }} {{ point?.unit }} · {{ row.repair.conclusion }}</small></td>
-              <td>{{ row.value }} {{ point?.unit }}</td>
-              <td><span class="status-pill" :data-status="row.status || 'normal'">{{ row.status ? statusLabel[row.status] : '正常' }}</span></td>
-              <td><RouterLink v-if="row.defect_id" :to="'/defects/' + row.defect_id">查看记录</RouterLink><span v-else>—</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p v-else class="muted">暂无巡检记录。</p>
-    </section>
   </template>
 </template>
