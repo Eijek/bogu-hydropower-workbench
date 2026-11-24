@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HWM 页面原型</title>
+<style>
+  body { margin: 0; background: #edf0f1; color: #222; font: 16px system-ui; }
+  main { max-width: 1120px; margin: auto; padding: 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  button { border-radius: 6px; background: white; border: 1px solid #777; padding: 9px 13px; cursor: pointer; font: inherit; }
+  button[aria-pressed=true], #next { background: #252a30; color: white; }
+  img { display: block; width: 100%; height: auto; max-height: 68vh; object-fit: contain; background: white; }
+  #next { margin-top: 15px; }
+</style>
+<main>
+  <h1>HWM 页面原型</h1>
+  <nav aria-label="原型画面">
+    <button data-screen="0">设备详情</button>
+    <button data-screen="1">巡检上报</button>
+    <button data-screen="2">缺陷与维修</button>
+    <button data-screen="3">窄屏巡检</button>
+  </nav>
+  <img id="preview" alt="">
+  <button id="next"></button>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  const screens = [
+    ['01-equipment.svg', '设备详情', '新建巡检', 1],
+    ['02-inspection.svg', '巡检上报', '提交巡检', 2],
+    ['03-defect.svg', '缺陷与维修', '确认归档', 0],
+    ['04-inspection-mobile.svg', '窄屏巡检', '提交巡检', 2],
+  ]
+  const navigation = Array.from(document.querySelectorAll('nav button'))
+  const preview = document.querySelector('#preview')
+  const next = document.querySelector('#next')
+  const status = document.querySelector('#status')
+  let active = 0
+  function show(index, message = '') {
+    active = index
+    const [file, title, action] = screens[index]
+    preview.src = file
+    preview.alt = title + '灰度线框'
+    next.textContent = action
+    status.textContent = message
+    navigation.forEach((button, i) => button.setAttribute('aria-pressed', i === index))
+  }
+  navigation.forEach((button, i) => button.addEventListener('click', () => show(i)))
+  next.addEventListener('click', () => show(screens[active][3], active === 2 ? '案例已归档，返回设备履历。' : ''))
+  show(0)
+</script>
+</html>
