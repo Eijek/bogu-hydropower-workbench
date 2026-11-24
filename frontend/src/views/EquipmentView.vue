@@ -41,19 +41,27 @@ onMounted(async () => {
       <RouterLink class="primary-button" :to="'/equipment/' + code + '/inspections/new'">＋ 新建巡检</RouterLink>
     </header>
     <ElAlert v-if="result" :title="result" type="success" :closable="false" />
-    <section class="summary-grid" aria-label="设备摘要">
-      <article class="card metric"><span>检查部件</span><strong>{{ point?.component || '—' }}</strong></article>
-      <article class="card metric"><span>最近巡检测值</span><strong>{{ last?.value ?? '—' }} <small>{{ point?.unit }}</small></strong><small>{{ timestamp(last?.measured_at) }}</small></article>
-      <article class="card metric"><span>未归档缺陷</span><strong>{{ pending }} <small>条</small></strong></article>
-    </section>
-    <section class="card content-card">
-      <div class="section-head"><div><h2>{{ point?.name ?? '测点' }}趋势</h2><p>单位 {{ point?.unit || '—' }}</p></div>
-        <label v-if="equipment.points.length > 1">测点 <select v-model.number="selected"><option v-for="item in equipment.points" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-        <span v-else class="soft-label">历史记录</span>
-      </div>
-      <TrendChart v-if="samples.length" :samples="samples" :unit="point?.unit ?? ''" />
-      <p v-else class="muted">暂无测量值。</p>
-    </section>
+    <div class="overview-grid">
+      <section class="card content-card trend-panel">
+        <div class="section-head"><div><h2>{{ point?.name ?? '测点' }}趋势</h2><p>单位 {{ point?.unit || '—' }}</p></div>
+          <label v-if="equipment.points.length > 1">测点 <select v-model.number="selected"><option v-for="item in equipment.points" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
+        </div>
+        <TrendChart v-if="samples.length" :samples="samples" :unit="point?.unit ?? ''" />
+        <p v-else class="muted">暂无测量值。</p>
+      </section>
+      <section class="summary-grid" aria-label="设备摘要">
+        <article class="card metric metric-primary">
+          <span>最近巡检测值</span>
+          <strong>{{ last?.value ?? '—' }} <small>{{ point?.unit }}</small></strong>
+          <div class="metric-footer">
+            <small>{{ timestamp(last?.measured_at) }}</small>
+            <span v-if="last?.abnormal" class="reading-flag">异常</span>
+          </div>
+        </article>
+        <article class="card metric"><span>未归档缺陷</span><strong>{{ pending }} <small>条</small></strong></article>
+        <article class="card metric"><span>检查部件</span><strong>{{ point?.component || '—' }}</strong></article>
+      </section>
+    </div>
     <section class="card content-card">
       <div class="section-head"><div><h2>设备履历</h2><p>按巡检时间从近到远排列</p></div></div>
       <div v-if="rows.length" class="table-scroll">
