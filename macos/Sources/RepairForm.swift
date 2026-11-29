@@ -1,6 +1,12 @@
 import AppKit
 import SwiftUI
 
+// 0.1.19 七模块框架补齐：03 消缺/应急、04 派工、05 安全交底 用本地状态承载（后端未覆盖，标注 demo）
+private struct Briefing { var power = false; var sign = false; var spec = false; var position = false }
+private struct DispatchInfo { var team = "机械一班"; var task = "更换主轴密封并复测"; var progress = 0 }
+private struct DefectTaskItem: Identifiable { let id = UUID(); var type: String; var desc: String; var done = false }
+private struct AlertItem: Identifiable { let id = UUID(); var text: String; var at = LocalClock.label(LocalClock.format()) }
+
 struct RepairForm: View {
     let id: Int
     let api: API
@@ -16,6 +22,17 @@ struct RepairForm: View {
     @State private var busy = false
     @State private var issue: String?
     @State private var message: String?
+    // 0.1.19 本地 demo 状态
+    @State private var briefing = Briefing()
+    @State private var dispatchInfo = DispatchInfo()
+    @State private var tasks: [DefectTaskItem] = [
+        DefectTaskItem(type: "日常消缺", desc: "密封件紧固检查"),
+        DefectTaskItem(type: "专项检查", desc: "密封磨损量专项测量"),
+    ]
+    @State private var alerts: [AlertItem] = []
+    @State private var newTaskType = "日常消缺"
+    @State private var newTaskDesc = ""
+    @State private var alertText = "主轴密封渗漏异常已通知值班班组与检修负责人"
 
     private var path: String { "defects/\(id)" }
     private var archived: Bool { defect?.status == .archived }
@@ -49,6 +66,7 @@ struct RepairForm: View {
                         planSection
                     }
                     repairSection(defect)
+                    if !field { moduleExtras }
                     if let checklist = defect.checklist {
                         Section(checklist.title) {
                             ForEach(Array(checklist.steps.enumerated()), id: \.offset) { index, step in
@@ -136,6 +154,56 @@ struct RepairForm: View {
                 LabeledContent("归档时间", value: LocalClock.label(repair.archivedAt))
             }
         }
+    }
+
+    // 0.1.19 七模块框架补齐：03 消缺/应急、04 派工、05 安全交底（本地 demo 状态）
+    @ViewBuilder private var moduleExtras: some View {
+        Section("安全交底与过程巡查") {
+            Toggle("已进行安全交底，确认停电隔离", isOn: $briefing.power)
+            Toggle("已挂牌警示", isOn: $briefing.sign)
+            Toggle("过程巡查：核对密封件规格", isOn: $briefing.spec)
+            Toggle("过程巡查：核对安装位置", isOn: $briefing.position)
+        }.disabled(archived || busy)
+        Section("班组派工与进度跟踪") {
+            Picker("班组", selection: $dispatchInfo.team) {
+                Text("机械一班").tag("机械一班")
+                Text("机械二班").tag("机械二班")
+            }
+            TextField("派工任务", text: $dispatchInfo.task)
+            Stepper("进度 \(dispatchInfo.progress)%", value: $dispatchInfo.progress, in: 0...100)
+            if dispatchInfo.progress > 0 {
+                LabeledContent("当前派工", value: "\(dispatchInfo.team) · \(dispatchInfo.progress)%")
+            }
+        }.disabled(archived || busy)
+        Section("日常消缺与专项检查") {
+            ForEach($tasks) { $task in
+                HStack {
+                    Toggle(task.desc, isOn: $task.done)
+                    Spacer()
+                    Text(task.type).foregroundStyle(.secondary)
+                }
+            }
+            Picker("类型", selection: $newTaskType) {
+                Text("日常消缺").tag("日常消缺")
+                Text("专项检查").tag("专项检查")
+            }
+            TextField("新增任务内容", text: $newTaskDesc)
+            Button("新增任务") {
+                let trimmed = newTaskDesc.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { tasks.append(DefectTaskItem(type: newTaskType, desc: trimmed)); newTaskDesc = "" }
+            }
+        }.disabled(archived || busy)
+        Section("应急通知与处置跟踪") {
+            if alerts.isEmpty { Text("暂无应急通知。").foregroundStyle(.secondary) }
+            ForEach(alerts) { item in
+                HStack { Text(item.text); Spacer(); Text(item.at).foregroundStyle(.secondary) }
+            }
+            TextField("通知内容", text: $alertText)
+            Button("发送应急通知") {
+                let trimmed = alertText.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { alerts.insert(AlertItem(text: trimmed), at: 0) }
+            }
+        }.disabled(archived || busy)
     }
 
     private var actions: some View {

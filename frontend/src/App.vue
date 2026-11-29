@@ -21,7 +21,7 @@ const navigation = computed(() => [
 <template>
   <div class="shell" :class="{'field-shell': field}">
     <header v-if="!field" class="topbar card">
-      <RouterLink class="brand" :to="home"><span class="brand-symbol"><UiIcon name="mark" :size="22" /></span>水电站智能维护工作台</RouterLink>
+      <RouterLink class="brand" :to="home"><img class="brand-logo" src="/logo.png" alt="" width="34" height="34">水电站智能维护工作台</RouterLink>
       <span class="demo-label">课题演示</span>
     </header>
     <header v-else class="field-header card">
@@ -38,7 +38,7 @@ const navigation = computed(() => [
         <RouterLink :to="home + '/field/inspection'"><UiIcon name="camera" />现场巡检</RouterLink>
         <RouterLink :to="home + '/field/repair'"><UiIcon name="check" />维修与复测</RouterLink>
       </nav>
-      <div class="nav-equipment"><strong>{{ equipmentName(code) }}</strong><small>演示机组</small></div>
+      <div class="nav-equipment"><strong>{{ equipmentName(code) }}</strong></div>
     </aside>
     <main class="workspace"><RouterView :key="route.path" /></main>
   </div>

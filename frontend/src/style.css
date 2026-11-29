@@ -29,7 +29,7 @@ small { font-size: .83rem; color: var(--muted); }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; min-width: 0; }
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 7px 16px 7px 9px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--purple); text-decoration: none; font-size: 1.08rem; font-weight: 750; }
-.brand-symbol { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--primary); color: white; }
+.brand-logo { flex: none; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background: #0b0b09; }
 .demo-label { color: var(--muted); white-space: nowrap; font-size: .82rem; }
 .sidebar { position: sticky; top: 16px; padding: 13px 9px; min-height: 430px; }
 .sidebar nav { display: grid; gap: 5px; }

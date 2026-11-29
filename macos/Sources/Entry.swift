@@ -15,11 +15,13 @@ import SwiftUI
     var body: some Scene {
         Window(productName, id: "workbench") {
             WorkbenchView(store: store)
-                .preferredColorScheme(.light)
-                .frame(minWidth: 720, minHeight: 530)
+                .preferredColorScheme(.dark)
+                .frame(minWidth: 1180, minHeight: 700)
                 .onAppear { observer.backend = store.backend }
         }
-        .defaultSize(width: 1160, height: 800)
+        .windowStyle(.hiddenTitleBar)
+        // 不超过常见笔记本屏幕可用区（约 1408×881），避免窗口下沿被屏幕裁掉
+        .defaultSize(width: 1360, height: 820)
     }
 }
 
@@ -53,6 +55,14 @@ import SwiftUI
         let equipment: Equipment = try await api.get("equipment/" + demoCode)
         guard let point = equipment.points.first, point.demoWearMm == 0.6 else {
             throw FormIssue(message: "主轴密封测点初始化失败。")
+        }
+        let field: FieldInspectionSnapshot = try await api.get("monitoring/field-inspection")
+        guard field.hydraulic.count == 9, field.vibration.count == 5,
+              field.gauges.count == 3, field.auxiliary.count == 7,
+              field.vibration.allSatisfy({ $0.samples.count > 1 }),
+              field.hydraulic[0].abnormal, !field.hydraulic[1].abnormal,
+              field.auxiliary[4].abnormal else {
+            throw FormIssue(message: "现场巡检监测配置或阈值判断失败。")
         }
 
         let measuredAt = LocalClock.format(.now.addingTimeInterval(-3600))

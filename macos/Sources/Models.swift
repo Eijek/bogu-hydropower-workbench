@@ -1,7 +1,7 @@
 import Foundation
 
 let demoCode = "HWM-01"
-let productName = "水电站智能维护工作台"
+let productName = "波谷"
 
 func machineName(_ code: String) -> String { code == demoCode ? "01 号机组" : code }
 
@@ -48,6 +48,7 @@ struct Inspection: Decodable, Identifiable {
     let description: String
     let defectId: Int?
     let status: RecordStatus?
+    let severity: String?
     let repair: Repair?
     let photo: String?
     var displayStatus: RecordStatus { status ?? .normal }
@@ -60,6 +61,39 @@ struct Equipment: Decodable {
     var activeDefect: Inspection? { history.first { $0.defectId != nil && $0.status != .archived } }
     var lastDefect: Inspection? { activeDefect ?? history.first { $0.defectId != nil } }
     func point(_ id: Int) -> Point? { points.first { $0.id == id } }
+}
+
+struct FieldInspectionSnapshot: Decodable {
+    let hydraulic: [FieldInspectionMetric]
+    let vibration: [VibrationTrend]
+    let gauges: [FieldInspectionMetric]
+    let auxiliary: [FieldInspectionMetric]
+}
+
+struct FieldInspectionMetric: Decodable, Identifiable {
+    let id, name, unit, valueText, rangeText, measuredAt: String
+    let value, lowerLimit, upperLimit, scaleMax: Double?
+
+    var abnormal: Bool {
+        if let value {
+            if let lowerLimit, value < lowerLimit { return true }
+            if let upperLimit, value > upperLimit { return true }
+            return false
+        }
+        return valueText != "正常"
+    }
+}
+
+struct VibrationTrend: Decodable, Identifiable {
+    let id, name, unit: String
+    let warning: Double
+    let samples: [VibrationSample]
+}
+
+struct VibrationSample: Decodable, Identifiable {
+    let time: String
+    let value: Double
+    var id: String { time }
 }
 
 struct Plan: Codable, Equatable {
@@ -86,9 +120,10 @@ struct Spare: Decodable, Identifiable {
     var id: String { code }
 }
 
-struct Checklist: Decodable {
+struct Checklist: Decodable, Identifiable {
     let code, title: String
     let steps: [String]
+    var id: String { code }
 }
 
 struct WorkEvent: Decodable {

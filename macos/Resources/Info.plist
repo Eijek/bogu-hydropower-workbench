@@ -3,14 +3,15 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>zh-CN</string>
-    <key>CFBundleDisplayName</key><string>水电站智能维护工作台</string>
+    <key>CFBundleDisplayName</key><string>波谷</string>
     <key>CFBundleExecutable</key><string>MaintenanceWorkbench</string>
     <key>CFBundleIdentifier</key><string>cn.hydropower.maintenance.Workbench</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-    <key>CFBundleName</key><string>水电站智能维护工作台</string>
+    <key>CFBundleName</key><string>波谷</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.17</string>
-    <key>CFBundleVersion</key><string>17</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSAppTransportSecurity</key>

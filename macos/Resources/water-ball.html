@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>循环流动的水球</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #020304;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    #water-ball {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .fallback {
+      display: none;
+      color: #9baec7;
+      font: 14px/1.6 system-ui, sans-serif;
+    }
+
+    .ball-readout {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      color: #d8e6ff;
+      text-align: center;
+      white-space: nowrap;
+      user-select: none;
+      pointer-events: none;
+      animation: readout-drift 11s ease-in-out infinite;
+      text-shadow:
+        0 0 18px rgba(2, 7, 16, 0.85),
+        0 2px 8px rgba(2, 7, 16, 0.65);
+      font-family: "SF Pro Text", system-ui, -apple-system, "PingFang SC", sans-serif;
+    }
+
+    @keyframes readout-drift {
+      0%,
+      100% {
+        translate: 0 0;
+      }
+      33% {
+        translate: 0.9px -0.7px;
+      }
+      66% {
+        translate: -0.7px 0.6px;
+      }
+    }
+
+    .station {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #93accb;
+    }
+
+    .station::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #5ee0a8;
+      box-shadow: 0 0 9px rgba(94, 224, 168, 0.9);
+      animation: blink 2.6s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%,
+      100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    .power-label {
+      margin: 9px 0 4px;
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: #5f7595;
+    }
+
+    .power-value {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .power-value strong {
+      font-size: 84px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #f4f9ff;
+      text-shadow: 0 0 32px rgba(110, 168, 255, 0.5);
+    }
+
+    .power-value .unit {
+      font-size: 15px;
+      letter-spacing: 0.14em;
+      color: #8fb4e8;
+    }
+
+    .power-value em {
+      font-style: normal;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: #7ff0bf;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 20px;
+      margin: 11px 0 0;
+    }
+
+    .metrics div {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .metrics dt {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #64789a;
+    }
+
+    .metrics dd {
+      margin: 0;
+      font-size: 13px;
+      color: #c8dcff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metrics small {
+      margin-left: 2px;
+      font-size: 10px;
+      color: #64789a;
+    }
+
+    @media (max-height: 760px) {
+      .power-value strong {
+        font-size: 66px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .station {
+        font-size: 10px;
+        letter-spacing: 0.1em;
+      }
+
+      .power-value strong {
+        font-size: 42px;
+      }
+
+      .metrics {
+        gap: 4px 12px;
+      }
+
+      .metrics dt {
+        font-size: 9px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .ball-readout {
+        transform: translate(-50%, -50%) scale(0.82);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .ball-readout {
+        transform: translate(-50%, -50%) scale(0.72);
+      }
+    }
+
+    @supports not (display: grid) {
+      .fallback {
+        display: block;
+      }
+    }
+
+    .dock {
+      position: fixed;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dock--left {
+      left: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 214px;
+    }
+
+    .dock--right {
+      right: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 214px;
+    }
+
+    .dock--bottom {
+      display: none;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: min(94vw, 1080px);
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    body.dock-bottom .dock--left,
+    body.dock-bottom .dock--right {
+      display: none;
+    }
+
+    body.dock-bottom .dock--bottom {
+      display: flex;
+    }
+
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(118, 166, 255, 0.16);
+      background: rgba(9, 17, 31, 0.62);
+      backdrop-filter: blur(10px);
+      color: #cfe0fa;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .chip:hover {
+      border-color: rgba(130, 185, 255, 0.45);
+      background: rgba(12, 24, 44, 0.75);
+      transform: translateY(-2px);
+    }
+
+    .chip:focus-visible {
+      outline: 2px solid rgba(130, 185, 255, 0.6);
+      outline-offset: 2px;
+    }
+
+    .chip-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      color: #7fb0ff;
+    }
+
+    .chip-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .chip-text b {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: #e2ecfb;
+      white-space: nowrap;
+    }
+
+    .chip-text small {
+      font-size: 11px;
+      color: #6d86a8;
+      white-space: nowrap;
+    }
+
+    .dock--bottom .chip {
+      padding: 8px 11px;
+      gap: 8px;
+      border-radius: 10px;
+    }
+
+    .dock--bottom .chip-icon {
+      flex-basis: 20px;
+      width: 20px;
+      height: 20px;
+    }
+
+    .dock--bottom .chip-text b {
+      font-size: 12px;
+    }
+
+    .dock--bottom .chip-text small {
+      font-size: 10px;
+    }
+
+    .panel-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(2, 6, 14, 0.72);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .panel-backdrop.is-open {
+      opacity: 1;
+    }
+
+    .panel {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 21;
+      width: min(720px, 92vw);
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 22px 24px 24px;
+      border-radius: 18px;
+      border: 1px solid rgba(120, 170, 255, 0.22);
+      background: linear-gradient(180deg, rgba(13, 23, 41, 0.97), rgba(7, 13, 24, 0.98));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      color: #cfe0fa;
+      font-family: "SF Pro Text", system-ui, -apple-system, "PingFang SC", sans-serif;
+      opacity: 0;
+      transform: translate(-50%, -46%) scale(0.98);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .panel.is-open {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel-head h2 {
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: #eaf3ff;
+    }
+
+    .panel-close {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      border: 1px solid rgba(120, 170, 255, 0.22);
+      background: rgba(20, 34, 56, 0.6);
+      color: #9db6d8;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .panel-close:hover {
+      color: #eaf3ff;
+      border-color: rgba(130, 185, 255, 0.5);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(118, 166, 255, 0.14);
+      background: rgba(14, 26, 46, 0.72);
+    }
+
+    .stat span {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #6f88ab;
+    }
+
+    .stat strong {
+      font-size: 24px;
+      font-weight: 600;
+      color: #eaf3ff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat strong small {
+      margin-left: 4px;
+      font-size: 11px;
+      font-weight: 400;
+      color: #7f9cc4;
+    }
+
+    .stat em {
+      font-style: normal;
+      font-size: 11px;
+      color: #7f9cc4;
+    }
+
+    .stat em.up {
+      color: #ffb26b;
+    }
+
+    .stat em.ok {
+      color: #6fe0b0;
+    }
+
+    .panel-card {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(118, 166, 255, 0.14);
+      background: rgba(10, 20, 36, 0.66);
+    }
+
+    .panel-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .panel-card-head h3 {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: #dbe8fb;
+    }
+
+    .trend-chart {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .record-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid rgba(120, 160, 220, 0.1);
+      font-size: 12px;
+    }
+
+    .record-list li:first-child {
+      border-top: 0;
+    }
+
+    .record-list .time {
+      flex: 0 0 58px;
+      color: #6f88ab;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-list .name {
+      flex: 1;
+      color: #c9dbf6;
+    }
+
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      color: #7ff0bf;
+      background: rgba(70, 200, 150, 0.12);
+      border: 1px solid rgba(90, 220, 170, 0.28);
+    }
+
+    .pill.amber {
+      color: #ffc07a;
+      background: rgba(255, 170, 80, 0.12);
+      border: 1px solid rgba(255, 170, 80, 0.3);
+    }
+
+    .pill.dim {
+      color: #7f96b8;
+      background: rgba(120, 150, 200, 0.1);
+      border: 1px solid rgba(120, 150, 200, 0.22);
+    }
+
+    .btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(130, 185, 255, 0.35);
+      background: rgba(70, 130, 220, 0.28);
+      color: #dcebff;
+      font: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: rgba(80, 145, 240, 0.42);
+    }
+
+    .btn.ghost {
+      background: transparent;
+    }
+
+    .btn[disabled] {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .kv-list li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(120, 160, 220, 0.1);
+      font-size: 12px;
+    }
+
+    .kv-list li:first-child {
+      border-top: 0;
+    }
+
+    .kv-list span {
+      color: #6f88ab;
+    }
+
+    .kv-list b {
+      font-weight: 500;
+      color: #d7e6fb;
+    }
+
+    .timeline {
+      position: relative;
+      padding-left: 16px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background: linear-gradient(rgba(95, 156, 255, 0.7), rgba(95, 156, 255, 0.06));
+    }
+
+    .timeline li {
+      position: relative;
+      padding: 0 0 14px 4px;
+      font-size: 12px;
+      color: #c9dbf6;
+    }
+
+    .timeline li:last-child {
+      padding-bottom: 0;
+    }
+
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      left: -16px;
+      top: 5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6ea8ff;
+      box-shadow: 0 0 8px rgba(110, 168, 255, 0.8);
+    }
+
+    .timeline time {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 11px;
+      color: #6f88ab;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel-note {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #61799a;
+    }
+
+    @media (max-width: 900px) {
+      .dock--bottom {
+        width: 96vw;
+        gap: 6px;
+        bottom: 12px;
+      }
+
+      .dock--bottom .chip {
+        padding: 7px 9px;
+        gap: 6px;
+      }
+
+      .dock--bottom .chip-icon {
+        flex-basis: 18px;
+        width: 18px;
+        height: 18px;
+      }
+
+      .dock--bottom .chip-text b {
+        font-size: 11px;
+      }
+
+      .dock--bottom .chip-text small {
+        font-size: 9px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .panel {
+        padding: 18px 16px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="water-ball" role="img" aria-label="表面波纹持续循环流动的深蓝色三维水球"></canvas>
+  <p class="fallback">当前浏览器不支持 WebGL，请使用新版浏览器查看水球动画。</p>
+
+  <div class="ball-readout" aria-label="水电站实时发电量监控">
+    <p class="station">青龙峡水电站 · 1 号机组 · 并网运行</p>
+    <p class="power-label">当前发电量</p>
+    <div class="power-value">
+      <strong id="power-value">0.0</strong>
+      <span class="unit">MW</span>
+      <em id="power-delta">+0.0%</em>
+    </div>
+    <dl class="metrics">
+      <div>
+        <dt>水头</dt>
+        <dd><span id="head-value">118.4</span><small>m</small></dd>
+      </div>
+      <div>
+        <dt>流量</dt>
+        <dd><span id="flow-value">286</span><small>m³/s</small></dd>
+      </div>
+      <div>
+        <dt>转速</dt>
+        <dd><span id="rpm-value">300.0</span><small>rpm</small></dd>
+      </div>
+      <div>
+        <dt>效率</dt>
+        <dd><span id="eff-value">93.1</span><small>%</small></dd>
+      </div>
+      <div>
+        <dt>额定</dt>
+        <dd>500<small>MW</small></dd>
+      </div>
+    </dl>
+  </div>
+
+  <nav class="dock dock--left" id="dock-left" aria-label="左侧功能模块"></nav>
+  <nav class="dock dock--right" id="dock-right" aria-label="右侧功能模块"></nav>
+  <nav class="dock dock--bottom" id="dock-bottom" aria-label="功能模块"></nav>
+
+  <div class="panel-backdrop" id="panel-backdrop" hidden></div>
+  <section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+    <div class="panel-head">
+      <h2 id="panel-title"></h2>
+      <button class="panel-close" type="button" data-close aria-label="关闭面板">✕</button>
+    </div>
+    <div id="panel-body"></div>
+  </section>
+
+  <script>
+    const canvas = document.querySelector('#water-ball');
+    const gl = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    });
+
+    if (!gl) {
+      canvas.style.display = 'none';
+      document.querySelector('.fallback').style.display = 'block';
+    } else {
+      const vertexSource = `
+        attribute vec2 a_position;
+
+        void main() {
+          gl_Position = vec4(a_position, 0.0, 1.0);
+        }
+      `;
+
+      const fragmentSource = `
+        precision highp float;
+
+        uniform vec2 u_resolution;
+        uniform float u_phase;
+        uniform float u_power;
+        uniform float u_dial;
+
+        const float PI = 3.14159265359;
+        const float RADIUS = 0.82;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float noise3(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+
+          return mix(
+            mix(
+              mix(hash31(i), hash31(i + vec3(1, 0, 0)), f.x),
+              mix(hash31(i + vec3(0, 1, 0)), hash31(i + vec3(1, 1, 0)), f.x),
+              f.y
+            ),
+            mix(
+              mix(hash31(i + vec3(0, 0, 1)), hash31(i + vec3(1, 0, 1)), f.x),
+              mix(hash31(i + vec3(0, 1, 1)), hash31(i + vec3(1, 1, 1)), f.x),
+              f.y
+            ),
+            f.z
+          );
+        }
+
+        float waterHeight(vec3 p, float t) {
+          vec3 orbitA = vec3(cos(t), sin(t), cos(2.0 * t));
+          vec3 orbitB = vec3(sin(2.0 * t), cos(t), sin(t));
+
+          float h = 0.54 * noise3(p * 3.8 + orbitA * 0.95);
+          h += 0.28 * noise3(p * 8.4 - orbitB * 0.72);
+          h += 0.12 * noise3(p * 17.2 + orbitA * 0.48);
+          h += 0.045 * noise3(p * 34.0 - orbitB * 0.36);
+          h += 0.055 * sin(16.0 * p.x + 9.0 * p.y + 8.0 * p.z + 2.0 * t);
+          h += 0.032 * sin(-11.0 * p.x + 19.0 * p.y + 13.0 * p.z - 3.0 * t);
+          return h;
+        }
+
+        vec3 rippleNormal(vec3 n, float t) {
+          vec3 helper = abs(n.y) < 0.98 ? vec3(0, 1, 0) : vec3(1, 0, 0);
+          vec3 tangent = normalize(cross(helper, n));
+          vec3 bitangent = normalize(cross(n, tangent));
+          float epsilon = 0.006;
+
+          float h = waterHeight(n, t);
+          float hx = waterHeight(normalize(n + tangent * epsilon), t);
+          float hy = waterHeight(normalize(n + bitangent * epsilon), t);
+          vec2 gradient = vec2(hx - h, hy - h) / epsilon;
+
+          return normalize(n - 0.095 * (tangent * gradient.x + bitangent * gradient.y));
+        }
+
+        vec3 environment(vec3 d) {
+          float upper = smoothstep(-0.65, 0.85, d.y);
+          vec3 color = mix(
+            vec3(0.0015, 0.003, 0.007),
+            vec3(0.012, 0.022, 0.05),
+            upper
+          );
+
+          vec3 leftDir = normalize(vec3(-0.78, 0.34, 0.52));
+          vec3 topDir = normalize(vec3(-0.12, 0.94, 0.32));
+          vec3 rightDir = normalize(vec3(0.82, 0.12, 0.56));
+
+          float leftSoftbox = pow(max(dot(d, leftDir), 0.0), 54.0);
+          float topSoftbox = pow(max(dot(d, topDir), 0.0), 72.0);
+          float rightSoftbox = pow(max(dot(d, rightDir), 0.0), 60.0);
+
+          color += leftSoftbox * vec3(0.13, 0.24, 0.54);
+          color += topSoftbox * vec3(0.22, 0.34, 0.66);
+          color += rightSoftbox * vec3(0.055, 0.13, 0.4);
+
+          float sideStrip = pow(max(0.0, 1.0 - abs(d.x + 0.64) * 4.2), 7.0);
+          sideStrip *= smoothstep(-0.6, 0.35, d.y) * smoothstep(-0.25, 0.55, d.z);
+          color += sideStrip * vec3(0.045, 0.1, 0.28);
+
+          return color;
+        }
+
+        vec4 dial(vec2 p, vec3 ripple, float power, float shimmer) {
+          vec2 q = p + ripple.xy * 0.03;
+          q += vec2(
+            sin(q.y * 6.0 + u_phase * 2.0),
+            cos(q.x * 6.0 - u_phase * 2.0)
+          ) * 0.01;
+
+          const vec2 center = vec2(0.0, 0.0);
+          const vec2 radii = vec2(0.74, 0.74);
+          vec2 e = (q - center) / radii;
+          float er = max(length(e), 0.0001);
+          float slope = length(e / radii) / er;
+          float signedDist = (er - 1.0) / max(slope, 0.0001);
+
+          float line = 1.0 - smoothstep(0.0125, 0.0185, abs(signedDist));
+          float halo = exp(-abs(signedDist) * 26.0);
+
+          float angle = atan(e.y, e.x);
+          float along = mod(-2.0943951 - angle, 6.2831853);
+
+          const float SWEEP = 5.2359878;
+          float inGap = smoothstep(SWEEP - 0.02, SWEEP + 0.02, along);
+          float headCut = power * SWEEP;
+          float lit = 1.0 - smoothstep(headCut - 0.002, headCut + 0.002, along);
+          float progress = clamp(along / SWEEP, 0.0, 1.0);
+
+          vec3 baseColor = vec3(0.10, 0.30, 0.80);
+          vec3 tipColor = vec3(0.78, 0.90, 1.0);
+          vec3 litColor = mix(baseColor, tipColor, progress);
+          vec3 dimColor = vec3(0.18, 0.27, 0.46);
+
+          vec2 startPos = center + radii * vec2(cos(-2.0943951), sin(-2.0943951));
+          vec2 trackEndPos = center + radii * vec2(cos(-2.0943951 - SWEEP), sin(-2.0943951 - SWEEP));
+          vec2 headPos = center + radii * vec2(cos(-2.0943951 - headCut), sin(-2.0943951 - headCut));
+
+          float headDist = length(q - headPos);
+          float headCore = 1.0 - smoothstep(0.011, 0.019, headDist);
+          float headGlow = exp(-headDist * 30.0);
+
+          float startCap = (1.0 - smoothstep(0.0125, 0.0185, length(q - startPos)))
+            * step(6.2831853 - 0.03, along);
+          float trackCap = (1.0 - smoothstep(0.0125, 0.0185, length(q - trackEndPos)))
+            * step(SWEEP, along);
+          float headCap = (1.0 - smoothstep(0.0125, 0.0185, length(q - headPos)))
+            * step(headCut, along);
+
+          vec3 result = vec3(0.0);
+          result += litColor * line * lit * (1.0 - inGap) * 1.9;
+          result += dimColor * line * (1.0 - inGap) * (1.0 - lit) * 0.75;
+          result += litColor * halo * lit * (1.0 - inGap) * 0.45;
+          result += baseColor * startCap * 1.9;
+          result += dimColor * trackCap * 0.75;
+          result += mix(baseColor, tipColor, power) * headCap * 1.9;
+          result += vec3(0.60, 0.78, 1.0) * headGlow * 0.55;
+          result += vec3(0.95, 0.99, 1.0) * headCore * 2.0;
+
+          float shade = line * 0.3 * (1.0 - inGap);
+          return vec4(result * shimmer, shade);
+        }
+
+        void main() {
+          vec2 p = (2.0 * gl_FragCoord.xy - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+          float radius = length(p);
+          float pixelSize = 2.0 / min(u_resolution.x, u_resolution.y);
+          float sphereMask = 1.0 - smoothstep(RADIUS - pixelSize, RADIUS + pixelSize, radius);
+
+          vec3 background = vec3(0.031, 0.071, 0.106);
+          if (sphereMask <= 0.0) {
+            gl_FragColor = vec4(background, 1.0);
+            return;
+          }
+
+          float z = sqrt(max(RADIUS * RADIUS - radius * radius, 0.0));
+          vec3 geometricNormal = vec3(p, z) / RADIUS;
+          vec3 normal = rippleNormal(geometricNormal, u_phase);
+          vec3 viewDir = vec3(0.0, 0.0, 1.0);
+
+          float facing = max(dot(normal, viewDir), 0.0);
+          float fresnel = pow(1.0 - facing, 3.2);
+          float edge = pow(1.0 - max(geometricNormal.z, 0.0), 2.7);
+
+          vec3 reflectionDir = reflect(-viewDir, normal);
+          vec3 refractionDir = refract(-viewDir, normal, 0.752);
+          vec3 reflection = environment(reflectionDir);
+          vec3 transmission = environment(refractionDir);
+
+          vec3 orbit = vec3(cos(u_phase), sin(u_phase), cos(2.0 * u_phase));
+          float bodyNoise = noise3(geometricNormal * 3.1 + orbit * 0.52);
+          bodyNoise += 0.5 * noise3(geometricNormal * 7.3 - orbit.yzx * 0.35);
+          bodyNoise /= 1.5;
+
+          vec3 deepWater = mix(
+            vec3(0.0015, 0.0045, 0.012),
+            vec3(0.012, 0.025, 0.055),
+            bodyNoise
+          );
+          deepWater *= 0.48 + 0.52 * max(geometricNormal.z, 0.0);
+
+          vec3 lightA = normalize(vec3(-0.58, 0.76, 0.65));
+          vec3 lightB = normalize(vec3(0.74, 0.24, 0.62));
+          float specA = pow(max(dot(normal, normalize(lightA + viewDir)), 0.0), 92.0);
+          float specB = pow(max(dot(normal, normalize(lightB + viewDir)), 0.0), 72.0);
+          float broadSpec = pow(max(dot(normal, normalize(lightA + viewDir)), 0.0), 14.0);
+
+          float innerWave = sin(
+            geometricNormal.x * 13.0 +
+            geometricNormal.y * 17.0 +
+            geometricNormal.z * 9.0 +
+            bodyNoise * 7.0 + 2.0 * u_phase
+          );
+          innerWave = pow(0.5 + 0.5 * innerWave, 10.0);
+
+          float rimNoise = noise3(geometricNormal * 21.0 + orbit * 0.7);
+          float rimHighlight = edge * (0.16 + 2.5 * pow(rimNoise, 2.0));
+          rimHighlight *= 0.38 + 0.62 * pow(1.0 - facing, 1.2);
+
+          vec3 color = deepWater;
+          color += transmission * 0.34;
+          color += reflection * (0.34 + fresnel * 1.65);
+          color += specA * vec3(0.64, 0.78, 1.0) * 1.25;
+          color += specB * vec3(0.16, 0.35, 0.9) * 0.72;
+          color += broadSpec * vec3(0.018, 0.038, 0.09);
+          color += rimHighlight * vec3(0.10, 0.21, 0.5);
+          color += fresnel * vec3(0.014, 0.035, 0.095);
+          color += innerWave * vec3(0.003, 0.009, 0.023) * max(geometricNormal.z, 0.0);
+
+          vec4 dialLayer = dial(p, normal, u_power, 0.8 + 0.35 * bodyNoise) * u_dial;
+          color = color * (1.0 - dialLayer.a) + dialLayer.rgb;
+
+          color = 1.0 - exp(-color * 1.32);
+          color = pow(color, vec3(0.88));
+          color = mix(background, color, sphereMask);
+
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `;
+
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const error = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(error);
+        }
+        return shader;
+      }
+
+      const program = gl.createProgram();
+      gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vertexSource));
+      gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fragmentSource));
+      gl.linkProgram(program);
+
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program));
+      }
+
+      gl.useProgram(program);
+
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 3, -1, -1, 3]),
+        gl.STATIC_DRAW
+      );
+
+      const position = gl.getAttribLocation(program, 'a_position');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+      const resolutionUniform = gl.getUniformLocation(program, 'u_resolution');
+      const phaseUniform = gl.getUniformLocation(program, 'u_phase');
+      const powerUniform = gl.getUniformLocation(program, 'u_power');
+      const dialUniform = gl.getUniformLocation(program, 'u_dial');
+      let dialLevel = 1;
+      // 1.1.12 首页入场：仪表盘弧形扫出。宿主调用 window.beginHydroSweep(延迟) 先把弧长归零，
+      // 延迟结束后用 easeOutCubic 在 1.5 秒内涨到 1，再乘进 u_power。
+      window.hydroSweep = 1;
+      let sweepBeginAt = 0;
+      const sweepDuration = 1500;
+      window.beginHydroSweep = function (delayMs) {
+        window.hydroSweep = 0;
+        sweepBeginAt = performance.now() + Math.max(0, delayMs || 0);
+      };
+      const loopDuration = 12000;
+      const fullTurn = Math.PI * 2;
+      const startTime = performance.now();
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.round(window.innerWidth * dpr);
+        const height = Math.round(window.innerHeight * dpr);
+
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          gl.viewport(0, 0, width, height);
+        }
+        gl.uniform2f(resolutionUniform, width, height);
+      }
+
+      function render(now) {
+        resize();
+        const elapsed = (now - startTime) % loopDuration;
+        const phase = elapsed / loopDuration * fullTurn;
+        gl.uniform1f(phaseUniform, phase);
+        if (sweepBeginAt) {
+          const sweepT = Math.max(0, Math.min(1, (now - sweepBeginAt) / sweepDuration));
+          window.hydroSweep = 1 - Math.pow(1 - sweepT, 3);
+          if (sweepT >= 1) {
+            window.hydroSweep = 1;
+            sweepBeginAt = 0;
+          }
+        }
+        gl.uniform1f(powerUniform, (window.hydroRatio || 0) * (window.hydroSweep === undefined ? 1 : window.hydroSweep));
+        // 仪表盘圆环的显示强度：宿主 App 在非首页把 window.hydroDial 设为 0，这里平滑渐隐
+        const dialTarget = window.hydroDial === undefined ? 1 : window.hydroDial;
+        dialLevel += (dialTarget - dialLevel) * 0.12;
+        gl.uniform1f(dialUniform, dialLevel);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        requestAnimationFrame(render);
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+      requestAnimationFrame(render);
+    }
+  </script>
+
+  <script>
+    (() => {
+      const RATED_POWER = 500;
+      const SAMPLE_INTERVAL = 1000;
+
+      const powerEl = document.querySelector('#power-value');
+      const deltaEl = document.querySelector('#power-delta');
+      const headEl = document.querySelector('#head-value');
+      const flowEl = document.querySelector('#flow-value');
+      const rpmEl = document.querySelector('#rpm-value');
+      const effEl = document.querySelector('#eff-value');
+
+      let target = 338;
+      let shown = target;
+      let shownRatio = 0;
+      let previous = target;
+
+      window.hydroRatio = 0;
+
+      function updateReadouts() {
+        const head = 112 + (target / RATED_POWER) * 14 + (Math.random() - 0.5) * 0.6;
+        const efficiency = 92.6 + Math.random() * 1.1;
+        const flow = (target * 1000) / (9.81 * head * (efficiency / 100));
+        const delta = ((target - previous) / previous) * 100;
+
+        headEl.textContent = head.toFixed(1);
+        flowEl.textContent = flow.toFixed(0);
+        rpmEl.textContent = (300 + (Math.random() - 0.5) * 0.8).toFixed(1);
+        effEl.textContent = efficiency.toFixed(1);
+
+        deltaEl.textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`;
+        deltaEl.style.color = delta >= 0 ? '#7ff0bf' : '#ffa0a0';
+      }
+
+      function sample() {
+        const wave = Math.sin(Date.now() / 9000) * 14 + Math.sin(Date.now() / 3100) * 6;
+        previous = target;
+        target += (336 + wave - target) * 0.28 + (Math.random() - 0.5) * 12;
+        target = Math.min(470, Math.max(150, target));
+        updateReadouts();
+      }
+
+      function tick() {
+        shown += (target - shown) * 0.06;
+        powerEl.textContent = shown.toFixed(1);
+
+        shownRatio += (shown / RATED_POWER - shownRatio) * 0.05;
+        window.hydroRatio = shownRatio;
+
+        requestAnimationFrame(tick);
+      }
+
+      updateReadouts();
+      requestAnimationFrame(tick);
+      setInterval(sample, SAMPLE_INTERVAL);
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const icon = (paths) =>
+        `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+      const modules = [
+        {
+          id: 'overview',
+          name: '设备概览',
+          sub: '3.4 L/min',
+          icon: icon('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>')
+        },
+        {
+          id: 'inspection',
+          name: '巡检上报',
+          sub: '3 条记录',
+          icon: icon('<path d="M8 3.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/>')
+        },
+        {
+          id: 'defect',
+          name: '缺陷与维修',
+          sub: '1 条待处理',
+          icon: icon('<path d="M14.2 6.2a3.6 3.6 0 0 1 4.8 4.8l-7.6 7.6a2 2 0 0 1-2.8 0l-2-2a2 2 0 0 1 0-2.8l7.6-7.6Z"/><path d="M5.5 18.5l2-2"/>')
+        },
+        {
+          id: 'history',
+          name: '设备履历',
+          sub: '12 条记录',
+          icon: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')
+        },
+        {
+          id: 'onsite',
+          name: '现场巡检',
+          sub: '2/4 已完成',
+          icon: icon('<path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z"/><circle cx="12" cy="11" r="2.2"/>')
+        },
+        {
+          id: 'retest',
+          name: '维修与复测',
+          sub: '待复测 1 项',
+          icon: icon('<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/>')
+        }
+      ];
+
+      const panels = {
+        overview: {
+          title: '设备概览',
+          body: `
+            <div class="stat-grid">
+              <div class="stat"><span>最近检测值</span><strong>3.4<small>L/min</small></strong><em class="up">较上次 +0.2</em></div>
+              <div class="stat"><span>未归档缺陷</span><strong>1<small>条</small></strong><em>待处理</em></div>
+              <div class="stat"><span>巡检记录</span><strong>3<small>条</small></strong><em>今日</em></div>
+              <div class="stat"><span>最近复测</span><strong>2.8<small>L/min</small></strong><em class="ok">合格</em></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>密封漏水量趋势</h3><span class="pill amber">异常</span></div>
+              <svg class="trend-chart" viewBox="0 0 520 190" role="img" aria-label="密封漏水量趋势，09:00 至 11:00 由 1.4 升至 3.4 升每分钟">
+                <defs>
+                  <linearGradient id="trend-area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#6ea8ff" stop-opacity="0.28"></stop>
+                    <stop offset="1" stop-color="#6ea8ff" stop-opacity="0"></stop>
+                  </linearGradient>
+                </defs>
+                <g stroke="rgba(120,160,220,0.12)">
+                  <line x1="40" y1="40" x2="500" y2="40"></line>
+                  <line x1="40" y1="70" x2="500" y2="70"></line>
+                  <line x1="40" y1="100" x2="500" y2="100"></line>
+                  <line x1="40" y1="130" x2="500" y2="130"></line>
+                </g>
+                <g fill="#5f7ba3" font-size="10">
+                  <text x="14" y="44">4</text><text x="14" y="74">3</text><text x="14" y="104">2</text><text x="14" y="134">1</text>
+                </g>
+                <polygon fill="url(#trend-area)" points="50,130 50,110.8 120,108 190,105.2 260,105.2 330,96.8 400,77.2 470,54.8 470,130"></polygon>
+                <polyline fill="none" stroke="#6ea8ff" stroke-width="2" points="50,110.8 120,108 190,105.2 260,105.2 330,96.8 400,77.2 470,54.8"></polyline>
+                <g fill="#cfe4ff">
+                  <circle cx="50" cy="110.8" r="3"></circle><circle cx="120" cy="108" r="3"></circle>
+                  <circle cx="190" cy="105.2" r="3"></circle><circle cx="260" cy="105.2" r="3"></circle>
+                  <circle cx="330" cy="96.8" r="3"></circle><circle cx="400" cy="77.2" r="3"></circle>
+                  <circle cx="470" cy="54.8" r="3.5" fill="#ffb26b"></circle>
+                </g>
+                <text x="470" y="44" fill="#ffb26b" font-size="10" text-anchor="middle">异常</text>
+                <g fill="#5f7ba3" font-size="10" text-anchor="middle">
+                  <text x="50" y="168">09:00</text><text x="190" y="168">09:40</text>
+                  <text x="330" y="168">10:20</text><text x="470" y="168">11:00</text>
+                </g>
+              </svg>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>当前待办</h3><span class="pill amber">待处理</span></div>
+              <div class="kv-list"><ul>
+                <li><span>事项</span><b>主轴密封处可见轻微渗漏</b></li>
+                <li><span>检测时间</span><b>2026-11-24 11:00</b></li>
+                <li><span>渗漏量</span><b>3.4 L/min</b></li>
+              </ul></div>
+            </div>
+          `
+        },
+        inspection: {
+          title: '巡检上报',
+          body: `
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>今日巡检记录</h3><button class="btn" type="button" data-action="new-report">新建上报</button></div>
+              <ul class="record-list" id="report-list">
+                <li><span class="time">09:00</span><span class="name">定时巡检 · 机组外观</span><span class="pill ok">正常</span></li>
+                <li><span class="time">09:30</span><span class="name">主轴密封渗漏检查</span><span class="pill amber">待处理</span></li>
+                <li><span class="time">10:30</span><span class="name">冷却水系统检查</span><span class="pill ok">正常</span></li>
+              </ul>
+            </div>
+            <p class="panel-note">数据为演示用的虚拟巡检记录，点击“新建上报”可追加一条。</p>
+          `
+        },
+        defect: {
+          title: '缺陷与维修',
+          body: `
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>缺陷清单</h3><span class="pill amber" id="defect-count">1 条待处理</span></div>
+              <ul class="record-list">
+                <li>
+                  <span class="time">D-014</span>
+                  <span class="name">主轴密封轻微渗漏</span>
+                  <span class="pill amber">待处理</span>
+                  <button class="btn ghost" type="button" data-action="resolve">处理</button>
+                </li>
+                <li><span class="time">D-009</span><span class="name">冷却水管接头渗水</span><span class="pill ok">已处理</span></li>
+                <li><span class="time">D-005</span><span class="name">导轴承温度偏高</span><span class="pill ok">已处理</span></li>
+              </ul>
+            </div>
+            <p class="panel-note">处理操作仅更新演示状态，不会调用真实工单系统。</p>
+          `
+        },
+        history: {
+          title: '设备履历',
+          body: `
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>1 号机组 · 最近记录</h3><span class="pill dim">共 12 条</span></div>
+              <ul class="timeline">
+                <li><time>2026-11-24 11:00</time>巡检发现主轴密封轻微渗漏，渗漏量 3.4 L/min。</li>
+                <li><time>2026-06-18</time>年度检修，更换主轴密封环，复测合格。</li>
+                <li><time>2025-12-02</time>机组振动复测完成，水平振动 0.032 mm。</li>
+                <li><time>2024-03-15</time>1 号机组完成 72 小时试运行并投入商业运行。</li>
+              </ul>
+            </div>
+          `
+        },
+        onsite: {
+          title: '现场巡检',
+          body: `
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>今日巡检任务</h3><span class="pill dim" id="onsite-count">2/4 已完成</span></div>
+              <ul class="record-list" id="check-list">
+                <li><span class="name">主轴密封外观检查</span><span class="pill ok">已完成</span></li>
+                <li><span class="name">渗漏量读数采集</span><span class="pill ok">已完成</span></li>
+                <li><span class="name">冷却水压力检查</span><span class="pill dim">待执行</span><button class="btn ghost" type="button" data-action="check">执行</button></li>
+                <li><span class="name">机组振动复测</span><span class="pill dim">待执行</span><button class="btn ghost" type="button" data-action="check">执行</button></li>
+              </ul>
+            </div>
+            <p class="panel-note">现场巡检结果按虚拟数据展示。</p>
+          `
+        },
+        retest: {
+          title: '维修与复测',
+          body: `
+            <div class="stat-grid">
+              <div class="stat"><span>模拟磨损量</span><strong>0.6<small>mm</small></strong></div>
+              <div class="stat"><span>密封间隙</span><strong>0.35<small>mm</small></strong></div>
+              <div class="stat"><span>处理前</span><strong>3.4<small>L/min</small></strong></div>
+              <div class="stat"><span>复测</span><strong>2.1<small>L/min</small></strong><em class="ok">合格</em></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-head"><h3>主轴密封检查卡</h3><span class="pill ok">模拟数据</span></div>
+              <div class="kv-list"><ul>
+                <li><span>建议措施</span><b>更换密封环并复测</b></li>
+                <li><span>责任班组</span><b>水机检修一班</b></li>
+                <li><span>复测时间</span><b>2026-11-25 14:20</b></li>
+              </ul></div>
+              <p class="panel-note"><button class="btn" type="button" data-action="workorder">生成复测工单</button></p>
+            </div>
+          `
+        }
+      };
+
+      const panel = document.querySelector('#panel');
+      const backdrop = document.querySelector('#panel-backdrop');
+      const panelTitle = document.querySelector('#panel-title');
+      const panelBody = document.querySelector('#panel-body');
+      let lastFocus = null;
+
+      const chipMarkup = (item) => `
+        <button class="chip" type="button" data-chip="${item.id}" aria-label="打开${item.name}">
+          <span class="chip-icon">${item.icon}</span>
+          <span class="chip-text"><b>${item.name}</b><small data-sub="${item.id}">${item.sub}</small></span>
+        </button>
+      `;
+
+      const leftDock = document.querySelector('#dock-left');
+      const rightDock = document.querySelector('#dock-right');
+      const bottomDock = document.querySelector('#dock-bottom');
+
+      leftDock.innerHTML = modules.slice(0, 3).map(chipMarkup).join('');
+      rightDock.innerHTML = modules.slice(3, 6).map(chipMarkup).join('');
+      bottomDock.innerHTML = modules.map(chipMarkup).join('');
+
+      const layoutDocks = () => {
+        const shortest = Math.min(window.innerWidth, window.innerHeight);
+        document.body.classList.toggle(
+          'dock-bottom',
+          window.innerWidth < shortest * 0.82 + 500
+        );
+      };
+
+      const setSub = (id, text) => {
+        document.querySelectorAll(`[data-sub="${id}"]`).forEach((node) => {
+          node.textContent = text;
+        });
+      };
+
+      const openPanel = (id) => {
+        const content = panels[id];
+        if (!content) return;
+        lastFocus = document.activeElement;
+        panelTitle.textContent = content.title;
+        panelBody.innerHTML = content.body;
+        backdrop.hidden = false;
+        panel.hidden = false;
+        panel.scrollTop = 0;
+        requestAnimationFrame(() => {
+          backdrop.classList.add('is-open');
+          panel.classList.add('is-open');
+        });
+        panel.querySelector('.panel-close').focus();
+      };
+
+      const closePanel = () => {
+        backdrop.classList.remove('is-open');
+        panel.classList.remove('is-open');
+        window.setTimeout(() => {
+          panel.hidden = true;
+          backdrop.hidden = true;
+        }, 180);
+        if (lastFocus) lastFocus.focus();
+      };
+
+      const handleAction = (button) => {
+        const action = button.dataset.action;
+
+        if (action === 'new-report') {
+          const list = document.querySelector('#report-list');
+          if (!list) return;
+          const now = new Date();
+          const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const item = document.createElement('li');
+          item.innerHTML = `<span class="time">${time}</span><span class="name">现场巡检 · 手动上报</span><span class="pill ok">已提交</span>`;
+          list.prepend(item);
+          button.textContent = '已提交';
+          button.disabled = true;
+          setSub('inspection', `${list.children.length} 条记录`);
+        }
+
+        if (action === 'resolve') {
+          const row = button.closest('li');
+          const pill = row.querySelector('.pill');
+          pill.className = 'pill ok';
+          pill.textContent = '已处理';
+          button.remove();
+          const counter = document.querySelector('#defect-count');
+          if (counter) {
+            counter.className = 'pill ok';
+            counter.textContent = '全部已处理';
+          }
+          setSub('defect', '0 条待处理');
+        }
+
+        if (action === 'check') {
+          const row = button.closest('li');
+          const pill = row.querySelector('.pill');
+          pill.className = 'pill ok';
+          pill.textContent = '已完成';
+          button.remove();
+          const counter = document.querySelector('#onsite-count');
+          const done = document.querySelectorAll('#check-list .pill.ok').length;
+          if (counter) counter.textContent = `${done}/4 已完成`;
+          setSub('onsite', `${done}/4 已完成`);
+        }
+
+        if (action === 'workorder') {
+          button.textContent = '已生成工单 M-2026-118';
+          button.disabled = true;
+          setSub('retest', '工单 M-2026-118');
+        }
+      };
+
+      document.addEventListener('click', (event) => {
+        const chip = event.target.closest('.chip');
+        if (chip) {
+          openPanel(chip.dataset.chip);
+          return;
+        }
+        if (event.target.closest('[data-close]') || event.target === backdrop) {
+          closePanel();
+          return;
+        }
+        const action = event.target.closest('[data-action]');
+        if (action) handleAction(action);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.hidden) closePanel();
+      });
+
+      layoutDocks();
+      window.addEventListener('resize', layoutDocks);
+    })();
+  </script>
+</body>
+</html>
